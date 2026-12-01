@@ -69,6 +69,27 @@ export async function onRequest({request,env}){
     .bind(newNo,profile.student_name,profile.father_name,profile.mobile_number,profile.class_name,profile.total_fee).run();
    return json({ok:true,saved:true,admissionNo:newNo,schoolOfficeSynced:true});
   }
+  if(action==="assign_admission_numbers"){
+   const start=Number(body.startNumber||101),expected=Number(body.expectedCount||88);
+   if(!Number.isInteger(start)||start<1||!Number.isInteger(expected)||expected<1||expected>200)return json({error:"Admission range के लिए सही संख्या दें।"},400);
+   const all=await env.SCHOOL_DB.prepare("SELECT profile_id,school_key,admission_no,student_name,father_name,mobile_number,class_name,total_fee FROM student_profiles ORDER BY CASE WHEN source_row IS NULL THEN 1 ELSE 0 END, source_row, school_key, profile_id").all();
+   const rows=all.results||[];
+   if(rows.length!==expected)return json({error:"डेटाबेस में कुल "+rows.length+" विद्यार्थी हैं; "+expected+" अपेक्षित थे। कोई बदलाव नहीं किया गया।"},409);
+   const assigned=rows.filter(r=>clean(r.admission_no,40)&&!/^TEMP-/i.test(clean(r.admission_no,40)));
+   if(assigned.length)return json({error:"कुछ विद्यार्थियों के Admission No. पहले से भरे हैं ("+assigned.length+")। सुरक्षा के लिए Bulk numbering रोक दी गई; कोई बदलाव नहीं किया गया।"},409);
+   const nums=rows.map((_,i)=>String(start+i));
+   const conflicts=await env.SCHOOL_DB.prepare("SELECT admission_no FROM students WHERE admission_no IN ("+nums.map(()=>"?").join(",")+")").bind(...nums).all();
+   if((conflicts.results||[]).length)return json({error:"101–188 में से कुछ Admission No. School Office में पहले से मौजूद हैं। कोई बदलाव नहीं किया गया।"},409);
+   const stmts=[];
+   for(let i=0;i<rows.length;i++){
+    const r=rows[i],newNo=nums[i],oldNo=clean(r.admission_no,40);
+    stmts.push(env.SCHOOL_DB.prepare("UPDATE student_profiles SET admission_no=?,updated_at=CURRENT_TIMESTAMP WHERE profile_id=? AND school_key=?").bind(newNo,r.profile_id,r.school_key));
+    if(oldNo)stmts.push(env.SCHOOL_DB.prepare("UPDATE students SET admission_no=? WHERE admission_no=?").bind(newNo,oldNo));
+    stmts.push(env.SCHOOL_DB.prepare("INSERT INTO students (admission_no,student_name,father_name,mobile_number,class_name,total_fee) VALUES (?,?,?,?,?,?) ON CONFLICT(admission_no) DO UPDATE SET student_name=excluded.student_name,father_name=excluded.father_name,mobile_number=excluded.mobile_number,class_name=excluded.class_name,total_fee=excluded.total_fee").bind(newNo,r.student_name,r.father_name,r.mobile_number,r.class_name,r.total_fee));
+   }
+   await env.SCHOOL_DB.batch(stmts);
+   return json({ok:true,assigned:rows.length,firstAdmissionNo:start,lastAdmissionNo:start+rows.length-1});
+  }
   if(action==="update_mobile"){
    const id=clean(body.profileId,100),school=clean(body.schoolKey,30),mobile=clean(body.mobileNumber,10);
    if(!id||!schools[school]||(mobile&&!/^[0-9]{10}$/.test(mobile)))return json({error:"मोबाइल नंबर खाली छोड़ें या 10 अंक सही भरें।"},400);
