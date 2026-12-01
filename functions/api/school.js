@@ -138,7 +138,7 @@ export async function onRequest({ request, env }) {
       const receiptNo = clean(body.receiptNo, 40);
       const paymentMode = clean(body.paymentMode, 30) || "Cash";
       const remarks = clean(body.remarks, 300) || "पुरानी जमा फीस का रिकॉर्ड";
-      if (!admissionNo || paidFee <= 0 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(paymentDate) || !receiptNo) {
+      if (!admissionNo || paidFee <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(paymentDate) || !receiptNo) {
         return json({ error: "Admission No., पुरानी रसीद संख्या, जमा राशि और सही पुरानी तारीख आवश्यक हैं।" }, 400);
       }
       const student = await env.SCHOOL_DB.prepare("SELECT id, mobile_number FROM students WHERE admission_no=?").bind(admissionNo).first();
