@@ -17,12 +17,16 @@ export async function onRequest({request,env}){
  try{
   await ensure(env.SCHOOL_DB);
   if(request.method==="GET"){
-   const [students,fees]=await Promise.all([
-    env.SCHOOL_DB.prepare("SELECT admission_no AS admissionNo,student_name AS studentName,father_name AS fatherName,mobile_number AS mobileNumber,class_name AS className,total_fee AS totalFee FROM students ORDER BY admission_no LIMIT 1000").all(),
-    env.SCHOOL_DB.prepare("SELECT admission_no AS admissionNo,fee_data AS feeData,updated_at AS updatedAt FROM student_fee_register").all()
+   const [students,fees,payments]=await Promise.all([
+    env.SCHOOL_DB.prepare("SELECT s.id, s.admission_no AS admissionNo, s.student_name AS studentName, s.father_name AS fatherName, s.mobile_number AS mobileNumber, s.class_name AS className, s.total_fee AS totalFee FROM students s ORDER BY s.admission_no LIMIT 1000").all(),
+    env.SCHOOL_DB.prepare("SELECT admission_no AS admissionNo,fee_data AS feeData,updated_at AS updatedAt FROM student_fee_register").all(),
+    env.SCHOOL_DB.prepare("SELECT p.id,p.receipt_no AS receiptNo,s.admission_no AS admissionNo,s.student_name AS studentName,s.father_name AS fatherName,s.class_name AS className,p.amount AS paidFee,p.payment_date AS paymentDate,p.payment_mode AS paymentMode,p.remarks FROM payments p JOIN students s ON s.id=p.student_id ORDER BY p.payment_date DESC,p.id DESC LIMIT 5000").all()
    ]);
    const feeMap=new Map((fees.results||[]).map(x=>[x.admissionNo,x]));
-   return json({students:(students.results||[]).map(s=>{const f=feeMap.get(s.admissionNo);let feeData={};try{feeData=JSON.parse(f?.feeData||"{}")}catch{}return {...s,feeData,updatedAt:f?.updatedAt||null}})});
+   const history=(payments.results||[]);
+   const paidMap=new Map();
+   for(const p of history){const v=paidMap.get(p.admissionNo)||{totalPaid:0,latestReceiptNo:p.receiptNo,latestReceiptDate:p.paymentDate};v.totalPaid+=Number(p.paidFee)||0;if(!v.latestReceiptNo){v.latestReceiptNo=p.receiptNo;v.latestReceiptDate=p.paymentDate}paidMap.set(p.admissionNo,v)}
+   return json({students:(students.results||[]).map(s=>{const f=feeMap.get(s.admissionNo);let feeData={};try{feeData=JSON.parse(f?.feeData||"{}")}catch{}return {...s,feeData,updatedAt:f?.updatedAt||null,...(paidMap.get(s.admissionNo)||{totalPaid:0,latestReceiptNo:"",latestReceiptDate:""})}}),payments:history});
   }
   if(request.method!=="POST")return json({error:"Method not allowed"},405,{Allow:"GET,POST"});
   if(!originIsSame(request))return json({error:"अनुरोध अस्वीकार किया गया।"},403);

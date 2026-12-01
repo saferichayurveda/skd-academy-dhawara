@@ -131,6 +131,25 @@ export async function onRequest({ request, env }) {
       return json({ ok: true, receiptNo }, 201);
     }
 
+    if (action === "add_legacy_payment") {
+      const admissionNo = clean(body.admissionNo, 40);
+      const paidFee = rupees(body.paidFee);
+      const paymentDate = clean(body.paymentDate, 10);
+      const receiptNo = clean(body.receiptNo, 40);
+      const paymentMode = clean(body.paymentMode, 30) || "Cash";
+      const remarks = clean(body.remarks, 300) || "पुरानी जमा फीस का रिकॉर्ड";
+      if (!admissionNo || paidFee <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(paymentDate) || !receiptNo) {
+        return json({ error: "Admission No., पुरानी रसीद संख्या, जमा राशि और सही पुरानी तारीख आवश्यक हैं।" }, 400);
+      }
+      const student = await env.SCHOOL_DB.prepare("SELECT id, mobile_number FROM students WHERE admission_no=?").bind(admissionNo).first();
+      if (!student) return json({ error: "यह Admission No. विद्यार्थी सूची में नहीं मिला।" }, 404);
+      const duplicate = await env.SCHOOL_DB.prepare("SELECT id FROM payments WHERE receipt_no=?").bind(receiptNo).first();
+      if (duplicate) return json({ error: "यह Receipt No. पहले से दर्ज है। सही पुरानी रसीद संख्या डालें।" }, 409);
+      const inserted = await env.SCHOOL_DB.prepare("INSERT INTO payments (student_id, amount, payment_date, receipt_no, payment_mode, remarks, mobile_number) VALUES (?, ?, ?, ?, ?, ?, ?)")
+        .bind(student.id, paidFee, paymentDate, receiptNo, paymentMode, remarks, student.mobile_number).run();
+      return json({ ok: true, imported: true, receiptNo, paymentId: inserted.meta?.last_row_id || null }, 201);
+    }
+
     if (action === "save_attendance") {
       const staffName = clean(body.staffName, 120);
       const attendanceDate = clean(body.attendanceDate, 10) || today();
