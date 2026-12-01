@@ -63,7 +63,11 @@ export async function onRequest({request,env}){
    if(officeRow){const officeUpdate=await env.SCHOOL_DB.prepare("UPDATE students SET admission_no=? WHERE admission_no=?").bind(newNo,oldNo).run();if(!(officeUpdate.meta?.changes))return json({error:"School Office में Admission Number अपडेट नहीं हुआ।"},409)}
    const updated=await env.SCHOOL_DB.prepare("UPDATE student_profiles SET admission_no=?,updated_at=CURRENT_TIMESTAMP WHERE profile_id=? AND school_key=?").bind(newNo,id,school).run();
    if(!(updated.meta?.changes))return json({error:"विद्यार्थी Admission Number अपडेट नहीं हुआ।"},409);
-   return json({ok:true,saved:true,admissionNo:newNo});
+   const profile=await env.SCHOOL_DB.prepare("SELECT student_name,father_name,mobile_number,class_name,total_fee FROM student_profiles WHERE profile_id=? AND school_key=?").bind(id,school).first();
+   if(!profile)return json({error:"विद्यार्थी प्रोफ़ाइल सेव हुई, लेकिन School Office रिकॉर्ड नहीं मिला।"},500);
+   await env.SCHOOL_DB.prepare("INSERT INTO students (admission_no,student_name,father_name,mobile_number,class_name,total_fee) VALUES (?,?,?,?,?,?) ON CONFLICT(admission_no) DO UPDATE SET student_name=excluded.student_name,father_name=excluded.father_name,mobile_number=excluded.mobile_number,class_name=excluded.class_name,total_fee=excluded.total_fee")
+    .bind(newNo,profile.student_name,profile.father_name,profile.mobile_number,profile.class_name,profile.total_fee).run();
+   return json({ok:true,saved:true,admissionNo:newNo,schoolOfficeSynced:true});
   }
   if(action==="update_mobile"){
    const id=clean(body.profileId,100),school=clean(body.schoolKey,30),mobile=clean(body.mobileNumber,10);
