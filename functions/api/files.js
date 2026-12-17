@@ -18,6 +18,16 @@ export async function onRequest({request,env}){
    return json({files:(listed.objects||[]).map(o=>({key:o.key,name:o.customMetadata?.originalName||o.key.slice(PREFIX.length),size:o.size,uploaded:o.uploaded?.toISOString?.()||""})).sort((a,b)=>b.uploaded.localeCompare(a.uploaded))});
   }
   if(!originIsSame(request))return json({error:"अनुरोध अस्वीकार किया गया।"},403);
+  if(request.method==="PUT"){
+   const key=url.searchParams.get("key");
+   if(!key||!key.startsWith(PREFIX))return json({error:"गलत फ़ाइल key।"},400);
+   const form=await request.formData(),file=form.get("file");
+   if(!(file instanceof File))return json({error:"अपडेट करने के लिए फ़ाइल चुनें।"},400);
+   if(file.size<1||file.size>MAX)return json({error:"फ़ाइल खाली है या 10 MB से बड़ी है।"},413);
+   const name=cleanName(file.name);
+   await env.SCHOOL_FILES.put(key,file.stream(),{httpMetadata:{contentType:"application/octet-stream"},customMetadata:{originalName:name,contentType:file.type||"application/octet-stream"}});
+   return json({ok:true,updated:true,name,size:file.size,key});
+  }
   if(request.method==="POST"){
    const form=await request.formData(),file=form.get("file");
    if(!(file instanceof File))return json({error:"अपलोड करने के लिए फ़ाइल चुनें।"},400);
