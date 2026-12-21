@@ -23,6 +23,27 @@
     .language-switch button[aria-pressed="true"]{background:#12366a;color:#fff;border-color:#12366a}
     @media(max-width:850px){.language-switch{margin-left:auto}.site-header{gap:8px}}
 
+
+    .admission-promotion{background:#f4f7fc}
+    .admission-promo-banner{max-width:1100px;margin:0 auto 42px;padding:clamp(24px,4vw,48px);border-radius:20px;background:linear-gradient(120deg,#102e5d,#1d5592);color:#fff;text-align:center;box-shadow:0 14px 34px rgba(18,54,106,.16)}
+    .admission-promo-banner .promo-kicker{display:inline-block;color:#ffd66f;font-weight:900;letter-spacing:2px;font-size:.88rem}
+    .admission-promo-banner h2{max-width:800px;margin:14px auto;font-size:clamp(1.7rem,4vw,2.7rem);line-height:1.35;color:#fff;font-weight:900;letter-spacing:.5px}
+    .admission-promo-banner p{max-width:760px;margin:0 auto 22px;line-height:1.8;color:#edf4ff}
+    .admission-promo-banner .actions{justify-content:center;flex-wrap:wrap}
+    .admission-promo-banner .btn-outline{color:#fff;border-color:#fff}
+    .promo-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:1100px;margin:0 auto 34px}
+    .promo-feature{background:#fff;border:1px solid #dce5f0;border-radius:14px;padding:22px;box-shadow:0 6px 18px rgba(18,54,106,.05)}
+    .promo-feature>span{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:10px;background:#fff3d2;color:#12366a;font-weight:900}
+    .promo-feature h3{color:#12366a;margin:14px 0 8px;font-size:1.08rem;font-weight:900}
+    .promo-feature p{margin:0;color:#4b5b70;line-height:1.7}
+    .parent-trust-panel{max-width:1100px;margin:auto;padding:clamp(22px,3vw,34px);border:1px solid #dce5f0;border-radius:18px;background:#fff;display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:center}
+    .parent-trust-panel h2{color:#12366a;margin:8px 0 10px;font-size:clamp(1.4rem,3vw,2rem);font-weight:900}
+    .parent-trust-panel p{line-height:1.8;color:#4b5b70;margin:0}
+    .trust-actions{display:flex;flex-direction:column;gap:10px}
+    .btn-outline-dark{display:inline-flex;justify-content:center;align-items:center;padding:12px 18px;border:1px solid #12366a;border-radius:8px;color:#12366a;text-decoration:none;font-weight:800;text-align:center}
+    .admission-promotion h2,.admission-promotion h3,.admission-promotion .promo-kicker{font-weight:900}
+    @media(max-width:760px){.promo-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.parent-trust-panel{grid-template-columns:1fr}}
+    @media(max-width:520px){.promo-feature-grid{grid-template-columns:1fr}.admission-promo-banner .actions{flex-direction:column}.admission-promo-banner .btn{width:100%;box-sizing:border-box}}
     .principal-message-section{background:linear-gradient(180deg,#f8fbff,#fff)}
     .principal-message-card{max-width:980px;margin:0 auto;background:#fff;border:1px solid #dce5f0;border-radius:18px;padding:clamp(18px,3vw,34px);box-shadow:0 12px 34px rgba(18,54,106,.08);line-height:1.9;color:#26364a}
     .principal-message-card p{margin:0 0 16px;text-align:justify}
@@ -67,6 +88,39 @@
       <a href="#contact"><span>⌖</span><strong>संपर्क</strong><small>पता और सहायता</small></a>
       <a href="/progress-cards.html"><span>▤</span><strong>प्रोग्रेस कार्ड</strong><small>विद्यार्थियों के रिपोर्ट कार्ड</small></a>
       <a href="/parent-progress.html"><span>▣</span><strong>अभिभावक लॉगिन</strong><small>Progress Report देखें</small></a>
+    </section>
+
+    <section class="section admission-promotion" id="admission-promotion">
+      <div class="admission-promo-banner">
+        <span class="promo-kicker">ADMISSION OPEN · SESSION 2027–28</span>
+        <h2>अपने बच्चे के उज्ज्वल भविष्य की शुरुआत आज ही करें</h2>
+        <p>S. K. D. Academy, Dhawara में प्रवेश संबंधी जानकारी के लिए विद्यालय से सीधे संपर्क करें और विद्यालय का भ्रमण कर शिक्षण वातावरण को स्वयं देखें।</p>
+        <div class="actions">
+          <a class="btn btn-gold" href="#admission">ADMISSION DETAILS</a>
+          <a class="btn btn-outline" href="https://wa.me/918317053930?text=Namaste%2C%20main%20S.%20K.%20D.%20Academy%2C%20Dhawara%20mein%20session%202027-28%20ke%20admission%20ki%20jankari%20chahta%2Fchahti%20hoon." target="_blank" rel="noopener">WHATSAPP ENQUIRY</a>
+        </div>
+      </div>
+      <div class="section-heading">
+        <span class="eyebrow">WHY CHOOSE S. K. D. ACADEMY?</span>
+        <h2>हमारी प्राथमिकताएँ</h2>
+        <p>बच्चों की शिक्षा, व्यक्तित्व और बेहतर भविष्य के लिए हमारा संकल्प।</p>
+      </div>
+      <div class="promo-feature-grid">
+        <article class="promo-feature"><span>01</span><h3>गुणवत्तापूर्ण शिक्षा</h3><p>विषयों की स्पष्ट समझ, नियमित अभ्यास और सीखने के प्रति रुचि विकसित करने पर जोर।</p></article>
+        <article class="promo-feature"><span>02</span><h3>अनुशासन एवं संस्कार</h3><p>समय की पाबंदी, स्वच्छता, विनम्रता, जिम्मेदारी और अच्छे व्यवहार को प्रोत्साहन।</p></article>
+        <article class="promo-feature"><span>03</span><h3>व्यक्तिगत मार्गदर्शन</h3><p>विद्यार्थियों की सीखने की जरूरतों को समझकर उन्हें आगे बढ़ने के लिए प्रोत्साहित करना।</p></article>
+        <article class="promo-feature"><span>04</span><h3>खेल एवं सांस्कृतिक गतिविधियाँ</h3><p>बच्चों में आत्मविश्वास, सहयोग, रचनात्मकता और प्रतिभा को विकसित करने के अवसर।</p></article>
+        <article class="promo-feature"><span>05</span><h3>अभिभावक-विद्यालय सहयोग</h3><p>बच्चों की प्रगति और बेहतर शिक्षा के लिए अभिभावकों के साथ संवाद और सहयोग।</p></article>
+        <article class="promo-feature"><span>06</span><h3>नियमित प्रगति पर ध्यान</h3><p>अध्ययन और उपलब्धियों की जानकारी के माध्यम से बच्चों को निरंतर बेहतर करने की प्रेरणा।</p></article>
+      </div>
+      <div class="parent-trust-panel">
+        <div><span class="eyebrow">PARENTS' TRUST</span><h2>आपका विश्वास, हमारी जिम्मेदारी</h2><p>अपने बच्चे के भविष्य के लिए विद्यालय चुनते समय स्वयं आकर विद्यालय की जानकारी प्राप्त करें। प्रवेश, शुल्क, कक्षाओं और उपलब्ध सुविधाओं के बारे में हमारी टीम से सीधे बात करें।</p></div>
+        <div class="trust-actions">
+          <a class="btn btn-blue" href="#contact">विद्यालय से संपर्क करें</a>
+          <a class="btn btn-outline-dark" href="#gallery">विद्यालय की फोटो एवं वीडियो देखें</a>
+          <a class="btn btn-outline-dark" href="https://wa.me/918317053930?text=Namaste%2C%20main%20S.%20K.%20D.%20Academy%2C%20Dhawara%20ke%20admission%20ke%20baare%20mein%20jankari%20chahta%2Fchahti%20hoon." target="_blank" rel="noopener">अभिभावक जानकारी हेतु WhatsApp करें</a>
+        </div>
+      </div>
     </section>
     <section class="section" id="about">
       <div class="section-heading"><span class="eyebrow">हमारे विद्यालय के बारे में</span><h2>शिक्षा और विकास की ओर एक कदम</h2><p>विद्यालय से संबंधित प्रमाणित जानकारी यहाँ साझा की जाएगी।</p></div>
