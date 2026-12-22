@@ -5,9 +5,17 @@ const STOP = new Set(["hai","hain","ka","ki","ke","ko","se","me","mein","kya","k
 function tokens(s){return String(s||"").toLowerCase().replace(/[^\p{L}\p{N}₹]+/gu," ").split(/\s+/).filter(x=>x.length>1&&!STOP.has(x));}
 function retrieve(question){const q=tokens(question);return SCHOOL_KNOWLEDGE.map(d=>{const t=tokens(d.title+" "+d.text);const unique=new Set(t);let score=0;for(const w of q)if(unique.has(w))score+=1+(w.length>5?0.35:0);return {...d,score};}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,4);}
 
+function studentCountIntent(question){
+ const s=String(question||"").toLowerCase();
+ if(/सबसे\\s*(ज्यादा|अधिक|कम)|अधिकतम|न्यूनतम|most\\s+(students|pupils)|highest\\s+(student\\s+)?count|largest\\s+(class|number)|fewest|least\\s+(students|pupils)|lowest\\s+(student\\s+)?count/i.test(s)){
+  if(/कम|न्यूनतम|fewest|least|lowest/i.test(s))return "minimum";
+  return "maximum";
+ }
+ return "all";
+}
 function isStudentCountQuestion(question){
  const s=String(question||"").toLowerCase();
- return /(कितने|कितनी|कुल|संख्या|कक्षा.?वार|class.?wise|how many|total|count)/i.test(s);
+ return /(कितने|कितनी|कुल|संख्या|कक्षा.?वार|class.?wise|how many|total|count|सबसे\\s*(ज्यादा|अधिक|कम)|अधिकतम|न्यूनतम|most\\s+students|fewest|least\\s+students|highest\\s+count|lowest\\s+count)/i.test(s);
 }
 async function readStudentSummary(db){
  let rows=[],total=0,source="School Office विद्यार्थी रजिस्टर";
@@ -35,12 +43,21 @@ async function readStudentSummary(db){
  if(sum!==total)return {error:"कक्षा-वार गणना और कुल संख्या में अंतर है; कृपया School Office में रिकॉर्ड जाँचें।",total,rows:[],source};
  return {total,rows,source};
 }
-function formatStudentSummary(summary){
+function formatStudentSummary(summary,question=""){
  if(!summary)return "विद्यार्थी डेटाबेस पढ़ा नहीं जा सका। School Office में रिकॉर्ड जाँचें।";
  if(summary.error)return summary.error;
  if(!summary.total)return "डेटाबेस में अभी कोई विद्यार्थी रिकॉर्ड नहीं मिला। School Office में सूची की पुष्टि करें।";
+ const intent=studentCountIntent(question);
+ if(intent!=="all"&&summary.rows.length){
+  const counts=summary.rows.map(r=>Number(r.student_count||0));
+  const target=intent==="minimum"?Math.min(...counts):Math.max(...counts);
+  const matched=summary.rows.filter(r=>Number(r.student_count||0)===target);
+  const names=matched.map(r=>"कक्षा "+r.class_name).join(" और ");
+  const label=intent==="minimum"?"सबसे कम":"सबसे अधिक";
+  return "डेटाबेस के अनुसार "+label+" विद्यार्थी "+names+" में हैं।\\nविद्यार्थियों की संख्या: "+target+"।\\nकुल विद्यार्थी: "+summary.total+"।\\n"+(matched.length>1?"नोट: इस संख्या पर एक से अधिक कक्षाएँ बराबर हैं।\\n":"")+"स्रोत: "+summary.source+"।";
+ }
  const lines=summary.rows.map(r=>"• कक्षा "+r.class_name+": "+Number(r.student_count)+" विद्यार्थी");
- return "डेटाबेस में उपलब्ध कुल विद्यार्थी: "+summary.total+"\n\nकक्षा-वार संख्या:\n"+lines.join("\n")+"\n\nस्रोत: "+summary.source+"। यह संख्या वर्तमान सेव रिकॉर्ड पर आधारित है।";
+ return "डेटाबेस में उपलब्ध कुल विद्यार्थी: "+summary.total+"\\n\\nकक्षा-वार संख्या:\\n"+lines.join("\\n")+"\\n\\nस्रोत: "+summary.source+"। यह संख्या वर्तमान सेव रिकॉर्ड पर आधारित है।";
 }
 
 async function enforceRateLimit(request,env,mode){
@@ -85,7 +102,7 @@ export async function onRequest({request,env}) {
  let studentSummary=null;
  if(mode==="admin"&&agent.name==="Admin Student Data Agent"){
   try{studentSummary=await readStudentSummary(env.SCHOOL_DB);}catch{studentSummary=null;}
-  const exactAnswer=formatStudentSummary(studentSummary);
+  const exactAnswer=formatStudentSummary(studentSummary,question);
   if(!studentSummary||studentSummary.error||!studentSummary.total)return json({answer:exactAnswer,agent:agent.name,agents:[agent.name,"Database Verification Agent"],sources:["SCHOOL_DB"],mode,workflow:"Coordinator → Student Data Agent → Database Verification Agent"});
   return json({answer:exactAnswer,agent:agent.name,agents:[agent.name,"Database Verification Agent"],sources:["SCHOOL_DB · "+studentSummary.source],mode,workflow:"Coordinator → Student Data Agent → Database Verification Agent"});
  }
