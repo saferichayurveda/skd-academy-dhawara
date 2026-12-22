@@ -110,7 +110,7 @@ function specialistAgentsFor(question,mode){
  "Admin Notice Agent","नोटिस, छुट्टी और समय-सारणी संबंधी प्रक्रिया बताएं। वर्तमान प्रमाणित नोटिस न हो तो तारीख का अनुमान न लगाएं।");
  return agents.length?agents:[agentFor(question,mode)];
 }
-\nexport async function onRequest({request,env}) {
+export async function onRequest({request,env}) {
  if(request.method!=="POST")return json({error:"केवल POST अनुरोध स्वीकार है।"},405,{Allow:"POST"});
  if(!originIsSame(request))return json({error:"अनुरोध अस्वीकार किया गया।"},403);
  let body;try{body=await request.json();}catch{return json({error:"सही प्रश्न भेजें।"},400);}
