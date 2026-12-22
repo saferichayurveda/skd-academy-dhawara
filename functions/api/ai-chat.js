@@ -7,7 +7,7 @@ function retrieve(question){const q=tokens(question);return SCHOOL_KNOWLEDGE.map
 
 function studentCountIntent(question){
  const s=String(question||"").toLowerCase();
- if(/सबसे\\s*(ज्यादा|अधिक|कम)|अधिकतम|न्यूनतम|most\\s+(students|pupils)|highest\\s+(student\\s+)?count|largest\\s+(class|number)|fewest|least\\s+(students|pupils)|lowest\\s+(student\\s+)?count/i.test(s)){
+ if(/सबसे\s*(ज्यादा|अधिक|कम)|अधिकतम|न्यूनतम|most\s+(students|pupils)|highest\s+(student\s+)?count|largest\s+(class|number)|fewest|least\s+(students|pupils)|lowest\s+(student\s+)?count/i.test(s)){
   if(/कम|न्यूनतम|fewest|least|lowest/i.test(s))return "minimum";
   return "maximum";
  }
@@ -15,7 +15,7 @@ function studentCountIntent(question){
 }
 function isStudentCountQuestion(question){
  const s=String(question||"").toLowerCase();
- return /(कितने|कितनी|कुल|संख्या|कक्षा.?वार|class.?wise|how many|total|count|सबसे\\s*(ज्यादा|अधिक|कम)|अधिकतम|न्यूनतम|most\\s+students|fewest|least\\s+students|highest\\s+count|lowest\\s+count)/i.test(s);
+ return /(कितने|कितनी|कुल|संख्या|कक्षा.?वार|class.?wise|how many|total|count|सबसे\s*(ज्यादा|अधिक|कम)|अधिकतम|न्यूनतम|most\s+students|fewest|least\s+students|highest\s+count|lowest\s+count)/i.test(s);
 }
 async function readStudentSummary(db){
  let rows=[],total=0,source="School Office विद्यार्थी रजिस्टर";
