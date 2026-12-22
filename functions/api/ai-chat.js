@@ -78,9 +78,9 @@ function requestsNoticeDraft(question){
  return /(नोटिस|सूचना|notice).{0,50}(बना|तैयार|लिख|draft|create|prepare|make)|(?:बना|तैयार|लिख|draft|create|prepare|make).{0,50}(नोटिस|सूचना|notice)/i.test(s);
 }
 async function buildNoticeProposal(env,question,context){
- const prompt="विद्यालय Admin ने नोटिस ड्राफ्ट बनाने का स्पष्ट अनुरोध किया है। नीचे दिए अनुरोध के आधार पर हिंदी नोटिस तैयार करें। कोई तारीख, समय, शुल्क, नियम, नाम या तथ्य न गढ़ें। जो जानकारी नहीं दी गई है उसे [पुष्टि आवश्यक: ...] के रूप में लिखें। उत्तर ठीक इस प्रारूप में दें और इन टैग को न बदलें:\\nTITLE: (एक पंक्ति में शीर्षक)\\nBODY: (पूरा नोटिस)\\nNEEDS_CONFIRMATION: yes या no\\nMISSING_DETAILS: (यदि कुछ जानकारी नहीं है तो अल्पविराम से सूची, अन्यथा none)\\nविद्यालय का नाम S. K. D. Academy, Dhawara रखें।\\nअनुरोध:\\n"+question+"\\nप्रमाणित संदर्भ:\\n"+context;
+ const prompt="विद्यालय Admin ने नोटिस ड्राफ्ट बनाने का स्पष्ट अनुरोध किया है। नीचे दिए अनुरोध के आधार पर हिंदी नोटिस तैयार करें। कोई तारीख, समय, शुल्क, नियम, नाम या तथ्य न गढ़ें। जो जानकारी नहीं दी गई है उसे [पुष्टि आवश्यक: ...] के रूप में लिखें। उत्तर ठीक इस प्रारूप में दें और इन टैग को न बदलें:\nTITLE: (एक पंक्ति में शीर्षक)\nBODY: (पूरा नोटिस)\nNEEDS_CONFIRMATION: yes या no\nMISSING_DETAILS: (यदि कुछ जानकारी नहीं है तो अल्पविराम से सूची, अन्यथा none)\nविद्यालय का नाम S. K. D. Academy, Dhawara रखें।\nअनुरोध:\n"+question+"\nप्रमाणित संदर्भ:\n"+context;
  const result=await env.AI.run("@cf/meta/llama-3.1-8b-instruct-fast",{messages:[{role:"system",content:"आप स्कूल नोटिस ड्राफ्ट लेखक हैं। कोई अपुष्ट तथ्य न जोड़ें। दिए गए चार टैग वाले प्रारूप का पालन करें।"},{role:"user",content:prompt}],max_tokens:700,temperature:0.1});
- const raw=String(result?.response||result?.output_text||result?.result?.response||"").trim().replace(/^\x60{3}(?:json|text)?\\s*/i,"").replace(/\\s*\x60{3}$/,"");
+ const raw=String(result?.response||result?.output_text||result?.result?.response||"").trim().replace(/^\x60{3}(?:json|text)?\s*/i,"").replace(/\s*\x60{3}$/,"");
  let title="",body="",needs=false,missing=[];
  try{
   const jsonStart=raw.indexOf("{"),jsonEnd=raw.lastIndexOf("}");
@@ -91,12 +91,12 @@ async function buildNoticeProposal(env,question,context){
   }
  }catch{}
  if(!title||!body){
-  const titleMatch=raw.match(/(?:^|\\n)TITLE:\\s*([^\\n]+)/i);
-  const bodyMatch=raw.match(/BODY:\\s*([\\s\\S]*?)(?=\\nNEEDS_CONFIRMATION:|$)/i);
+  const titleMatch=raw.match(/(?:^|\n)TITLE:\s*([^\n]+)/i);
+  const bodyMatch=raw.match(/BODY:\s*([\s\S]*?)(?=\nNEEDS_CONFIRMATION:|$)/i);
   if(titleMatch)title=titleMatch[1].trim();
   if(bodyMatch)body=bodyMatch[1].trim();
-  needs=/NEEDS_CONFIRMATION:\\s*yes/i.test(raw);
-  const missingMatch=raw.match(/MISSING_DETAILS:\\s*([^\\n]+)/i);
+  needs=/NEEDS_CONFIRMATION:\s*yes/i.test(raw);
+  const missingMatch=raw.match(/MISSING_DETAILS:\s*([^\n]+)/i);
   if(missingMatch&&!/^none$/i.test(missingMatch[1].trim()))missing=missingMatch[1].split(/[,،]/).map(x=>x.trim()).filter(Boolean).slice(0,8);
  }
  title=title.slice(0,160);body=body.slice(0,6000);
@@ -165,9 +165,9 @@ export async function onRequest({request,env}) {
   if(mode==="admin"&&specialists.some(s=>s.name==="Admin Student Data Agent")){
    try{
     const summary=await readStudentSummary(env.SCHOOL_DB);
-    sharedStudentContext="\\n\\nप्रमाणित लाइव विद्यार्थी डेटाबेस सारांश:\\n"+formatStudentSummary(summary,question);
+    sharedStudentContext="\n\nप्रमाणित लाइव विद्यार्थी डेटाबेस सारांश:\n"+formatStudentSummary(summary,question);
    }catch{
-    sharedStudentContext="\\n\\nलाइव विद्यार्थी डेटाबेस सारांश उपलब्ध नहीं हो पाया; संख्या का अनुमान न लगाएं और कार्यालय से पुष्टि कहें।";
+    sharedStudentContext="\n\nलाइव विद्यार्थी डेटाबेस सारांश उपलब्ध नहीं हो पाया; संख्या का अनुमान न लगाएं और कार्यालय से पुष्टि कहें।";
    }
   }
   const runSpecialist=async specialist=>{
