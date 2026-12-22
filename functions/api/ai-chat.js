@@ -8,7 +8,7 @@ function retrieve(question){const q=tokens(question);return SCHOOL_KNOWLEDGE.map
 function studentCountIntent(question){
  const s=String(question||"").toLowerCase();
  if(/सबसे\s*(ज्यादा|अधिक|कम)|अधिकतम|न्यूनतम|most\s+(students|pupils)|highest\s+(student\s+)?count|largest\s+(class|number)|fewest|least\s+(students|pupils)|lowest\s+(student\s+)?count/i.test(s)){
-  if(/कम|न्यूनतम|fewest|least|lowest/i.test(s))return "minimum";
+  if(/कम|न्यूनतम|fewest|least|lowest|sabse\\s*kam/i.test(s))return "minimum";
   return "maximum";
  }
  return "all";
