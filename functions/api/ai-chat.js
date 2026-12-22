@@ -54,10 +54,10 @@ function formatStudentSummary(summary,question=""){
   const matched=summary.rows.filter(r=>Number(r.student_count||0)===target);
   const names=matched.map(r=>"कक्षा "+r.class_name).join(" और ");
   const label=intent==="minimum"?"सबसे कम":"सबसे अधिक";
-  return "डेटाबेस के अनुसार "+label+" विद्यार्थी "+names+" में हैं।\\nविद्यार्थियों की संख्या: "+target+"।\\nकुल विद्यार्थी: "+summary.total+"।\\n"+(matched.length>1?"नोट: इस संख्या पर एक से अधिक कक्षाएँ बराबर हैं।\\n":"")+"स्रोत: "+summary.source+"।";
+  return "डेटाबेस के अनुसार "+label+" विद्यार्थी "+names+" में हैं।\nविद्यार्थियों की संख्या: "+target+"।\nकुल विद्यार्थी: "+summary.total+"।\n"+(matched.length>1?"नोट: इस संख्या पर एक से अधिक कक्षाएँ बराबर हैं।\n":"")+"स्रोत: "+summary.source+"।";
  }
  const lines=summary.rows.map(r=>"• कक्षा "+r.class_name+": "+Number(r.student_count)+" विद्यार्थी");
- return "डेटाबेस में उपलब्ध कुल विद्यार्थी: "+summary.total+"\\n\\nकक्षा-वार संख्या:\\n"+lines.join("\\n")+"\\n\\nस्रोत: "+summary.source+"। यह संख्या वर्तमान सेव रिकॉर्ड पर आधारित है।";
+ return "डेटाबेस में उपलब्ध कुल विद्यार्थी: "+summary.total+"\n\nकक्षा-वार संख्या:\n"+lines.join("\n")+"\n\nस्रोत: "+summary.source+"। यह संख्या वर्तमान सेव रिकॉर्ड पर आधारित है।";
 }
 
 async function enforceRateLimit(request,env,mode){
@@ -118,7 +118,7 @@ export async function onRequest({request,env}) {
   const agents=[agent.name];
   if(mode==="admin"){
    const reviewSystem="आप S. K. D. Academy के Admin AI उत्तर के स्वतंत्र सत्यापनकर्ता हैं। नीचे दिए प्रश्न, प्रमाणित संदर्भ और ड्राफ्ट की जाँच करें। केवल संदर्भ से समर्थित तथ्य रखें। अनुमान, गढ़े हुए आँकड़े, तारीख, विद्यार्थी-विशिष्ट निजी जानकारी, या ऐसा दावा कि कोई रिकॉर्ड बदल/सेव कर दिया गया है—हटा दें। यदि संदर्भ अपर्याप्त है तो स्पष्ट लिखें कि School Office में जाँच आवश्यक है। उत्तर सरल हिंदी में दें। कोई कार्रवाई न करें।";
-   const review=await env.AI.run(model,{messages:[{role:"system",content:reviewSystem+"\\nप्रमाणित संदर्भ:\\n"+context+"\\nप्रश्न:\\n"+question+"\\nविशेषज्ञ एजेंट का ड्राफ्ट:\\n"+draft},{role:"user",content:"ड्राफ्ट का सत्यापन करके अंतिम सुरक्षित उत्तर दें।"}],max_tokens:420,temperature:0.1});
+   const review=await env.AI.run(model,{messages:[{role:"system",content:reviewSystem+"\nप्रमाणित संदर्भ:\n"+context+"\nप्रश्न:\n"+question+"\nविशेषज्ञ एजेंट का ड्राफ्ट:\n"+draft},{role:"user",content:"ड्राफ्ट का सत्यापन करके अंतिम सुरक्षित उत्तर दें।"}],max_tokens:420,temperature:0.1});
    const checked=String(review?.response||review?.output_text||review?.result?.response||"").trim();
    if(checked){answer=checked;agents.push("Answer Verification Agent");}
   }
