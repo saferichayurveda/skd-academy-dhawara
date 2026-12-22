@@ -73,6 +73,19 @@ async function enforceRateLimit(request,env,mode){
  if(Math.random()<0.02)await env.SCHOOL_DB.prepare("DELETE FROM ai_chat_rate_limits WHERE created_at<?").bind(now-86400).run();
  return true;
 }
+function requestsNoticeDraft(question){
+ const s=String(question||"").toLowerCase();
+ return /(नोटिस|सूचना|notice).{0,50}(बना|तैयार|लिख|draft|create|prepare|make)|(?:बना|तैयार|लिख|draft|create|prepare|make).{0,50}(नोटिस|सूचना|notice)/i.test(s);
+}
+async function buildNoticeProposal(env,question,context){
+ const prompt="विद्यालय Admin ने नोटिस ड्राफ्ट बनाने का स्पष्ट अनुरोध किया है। नीचे दिए गए अनुरोध और प्रमाणित संदर्भ के आधार पर केवल ड्राफ्ट तैयार करें। कोई तारीख, समय, शुल्क, नियम, नाम या तथ्य न गढ़ें। जो जानकारी नहीं दी गई है उसे [पुष्टि आवश्यक: ...] के रूप में लिखें या उस स्थान को खाली रखें। केवल वैध JSON लौटाएं: {\\"title\\":string,\\"body\\":string,\\"needs_confirmation\\":boolean,\\"missing_details\\":string[]}. नोटिस हिंदी में हो और विद्यालय का नाम S. K. D. Academy, Dhawara हो।\nअनुरोध:\n"+question+"\nप्रमाणित संदर्भ:\n"+context;
+ const result=await env.AI.run("@cf/meta/llama-3.1-8b-instruct-fast",{messages:[{role:"system",content:"आप स्कूल नोटिस ड्राफ्ट लेखक हैं। कोई अपुष्ट तथ्य न जोड़ें। केवल JSON दें।"},{role:"user",content:prompt}],max_tokens:420,temperature:0.1});
+ const raw=String(result?.response||result?.output_text||result?.result?.response||"").trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"");
+ let parsed;try{parsed=JSON.parse(raw);}catch{return null;}
+ const title=String(parsed.title||"").trim().slice(0,160),body=String(parsed.body||"").trim().slice(0,6000);
+ if(!title||!body)return null;
+ return {type:"create_notice_draft",title,body,needs_confirmation:!!parsed.needs_confirmation,missing_details:Array.isArray(parsed.missing_details)?parsed.missing_details.map(x=>String(x).slice(0,180)).slice(0,8):[]};
+}
 function agentFor(q,mode){
  const s=q.toLowerCase();
  if(mode==="admin"){
@@ -164,7 +177,11 @@ export async function onRequest({request,env}) {
    if(checked){answer=checked;agents.push("Answer Verification Agent");}
    workflow="Coordinator → "+specialists.map(x=>x.name).join(" + ")+" → Answer Verification Agent";
   }
-  return json({answer,agent:usable.map(x=>x.name).join(" + "),agents,sources:docs.map(d=>d.title),mode,workflow});
+  let actionProposal=null;
+  if(mode==="admin"&&requestsNoticeDraft(question)){
+   try{actionProposal=await buildNoticeProposal(env,question,context);}catch{actionProposal=null;}
+  }
+  return json({answer,agent:usable.map(x=>x.name).join(" + "),agents,sources:docs.map(d=>d.title),mode,workflow,actionProposal});
 
  }catch(e){console.error("School AI inference failed:",e?.message||e);return json({error:"AI सेवा से उत्तर नहीं मिला। कृपया कुछ देर बाद प्रयास करें।"},502);}
 }
