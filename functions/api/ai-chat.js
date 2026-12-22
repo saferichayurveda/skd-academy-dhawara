@@ -4,6 +4,46 @@ import { SCHOOL_KNOWLEDGE } from "../_lib/ai-knowledge.js";
 const STOP = new Set(["hai","hain","ka","ki","ke","ko","se","me","mein","kya","kab","kaise","bataye","batao","please","the","is","are","and","for","school","academy","mera","meri","mujhe","aur","par","hai","हो","है","हैं","का","की","के","को","से","में","क्या","कब","कैसे","बताइए","बताओ","और","मेरा","मेरी","मुझे","विद्यालय","स्कूल"]);
 function tokens(s){return String(s||"").toLowerCase().replace(/[^\p{L}\p{N}₹]+/gu," ").split(/\s+/).filter(x=>x.length>1&&!STOP.has(x));}
 function retrieve(question){const q=tokens(question);return SCHOOL_KNOWLEDGE.map(d=>{const t=tokens(d.title+" "+d.text);const unique=new Set(t);let score=0;for(const w of q)if(unique.has(w))score+=1+(w.length>5?0.35:0);return {...d,score};}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,4);}
+
+function isStudentCountQuestion(question){
+ const s=String(question||"").toLowerCase();
+ return /(कितने|कितनी|कुल|संख्या|कक्षा.?वार|class.?wise|how many|total students|student count|विद्यार्थी|छात्र|छात्रों|students)/i.test(s)
+  && /(कितने|कितनी|कुल|संख्या|कक्षा|class|how many|total|विद्यार्थी|छात्र|students)/i.test(s);
+}
+async function readStudentSummary(db){
+ let rows=[],total=0,source="School Office विद्यार्थी रजिस्टर";
+ try{
+  const result=await db.prepare("SELECT COUNT(*) AS total FROM students").first();
+  total=Number(result?.total||0);
+  if(total>0){
+   const grouped=await db.prepare("SELECT COALESCE(NULLIF(TRIM(class_name),''),'कक्षा अज्ञात') AS class_name, COUNT(*) AS student_count FROM students GROUP BY COALESCE(NULLIF(TRIM(class_name),''),'कक्षा अज्ञात') ORDER BY class_name").all();
+   rows=grouped.results||[];
+  }
+ }catch{}
+ if(total===0){
+  try{
+   const result=await db.prepare("SELECT COUNT(*) AS total FROM student_profiles").first();
+   total=Number(result?.total||0);
+   source="Student Import प्रोफ़ाइल रजिस्टर";
+   if(total>0){
+    const grouped=await db.prepare("SELECT COALESCE(NULLIF(TRIM(class_name),''),'कक्षा अज्ञात') AS class_name, COUNT(*) AS student_count FROM student_profiles GROUP BY COALESCE(NULLIF(TRIM(class_name),''),'कक्षा अज्ञात') ORDER BY class_name").all();
+    rows=grouped.results||[];
+   }
+  }catch{return null;}
+ }
+ if(!total)return {total:0,rows:[],source};
+ const sum=rows.reduce((n,r)=>n+Number(r.student_count||0),0);
+ if(sum!==total)return {error:"कक्षा-वार गणना और कुल संख्या में अंतर है; कृपया School Office में रिकॉर्ड जाँचें।",total,rows:[],source};
+ return {total,rows,source};
+}
+function formatStudentSummary(summary){
+ if(!summary)return "विद्यार्थी डेटाबेस पढ़ा नहीं जा सका। School Office में रिकॉर्ड जाँचें।";
+ if(summary.error)return summary.error;
+ if(!summary.total)return "डेटाबेस में अभी कोई विद्यार्थी रिकॉर्ड नहीं मिला। School Office में सूची की पुष्टि करें।";
+ const lines=summary.rows.map(r=>"• कक्षा "+r.class_name+": "+Number(r.student_count)+" विद्यार्थी");
+ return "डेटाबेस में उपलब्ध कुल विद्यार्थी: "+summary.total+"\n\nकक्षा-वार संख्या:\n"+lines.join("\n")+"\n\nस्रोत: "+summary.source+"। यह संख्या वर्तमान सेव रिकॉर्ड पर आधारित है।";
+}
+
 async function enforceRateLimit(request,env,mode){
  if(!env.SCHOOL_DB)throw new Error("SCHOOL_DB binding missing");
  await env.SCHOOL_DB.prepare("CREATE TABLE IF NOT EXISTS ai_chat_rate_limits (ip_hash TEXT NOT NULL, mode TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
@@ -20,6 +60,7 @@ async function enforceRateLimit(request,env,mode){
 function agentFor(q,mode){
  const s=q.toLowerCase();
  if(mode==="admin"){
+  if(isStudentCountQuestion(s))return {name:"Admin Student Data Agent",role:"आप केवल डेटाबेस से प्राप्त कुल और कक्षा-वार विद्यार्थी संख्या बताएं। किसी विद्यार्थी का नाम, मोबाइल, आधार, PIN या व्यक्तिगत रिकॉर्ड न दिखाएं।"};
   if(/फीस|शुल्क|fee|payment|रसीद|बकाया/.test(s))return {name:"Admin Fees Agent",role:"आप फीस रिकॉर्ड और रसीद प्रक्रिया के विशेषज्ञ हैं। इस संस्करण में आपको कोई निजी फीस रिकॉर्ड उपलब्ध नहीं है; केवल सामान्य प्रक्रिया और दिए गए सार्वजनिक संदर्भ बताएं। किसी छात्र की फीस स्थिति का अनुमान न लगाएं।"};
   if(/प्रवेश|admission|दस्तावेज|आधार|tc|मार्कशीट|marksheet/.test(s))return {name:"Admin Admission Agent",role:"आप प्रवेश और दस्तावेज प्रक्रिया के विशेषज्ञ हैं। केवल उपलब्ध विद्यालय संदर्भ से चेकलिस्ट और प्रक्रिया समझाएं; किसी विद्यार्थी की निजी जानकारी न मांगें।"};
   if(/उपस्थिति|attendance|हाजिरी|staff/.test(s))return {name:"Admin Attendance Agent",role:"आप विद्यार्थी/कर्मचारी उपस्थिति प्रक्रिया के विशेषज्ञ हैं। इस संस्करण में निजी उपस्थिति रिकॉर्ड उपलब्ध नहीं हैं; केवल School Office में प्रक्रिया समझाएं, रिकॉर्ड होने का दावा न करें।"};
@@ -41,6 +82,13 @@ export async function onRequest({request,env}) {
  if(question.length<2)return json({error:"कृपया अपना प्रश्न लिखें।"},400);
  if(mode==="admin"&&!(await isAuthenticated(request,env)))return json({error:"Admin AI के लिए पहले School Office में लॉगिन करें।"},401);
  const agent=agentFor(question,mode),docs=retrieve(question);
+ let studentSummary=null;
+ if(mode==="admin"&&agent.name==="Admin Student Data Agent"){
+  try{studentSummary=await readStudentSummary(env.SCHOOL_DB);}catch{studentSummary=null;}
+  const exactAnswer=formatStudentSummary(studentSummary);
+  if(!studentSummary||studentSummary.error||!studentSummary.total)return json({answer:exactAnswer,agent:agent.name,agents:[agent.name,"Database Verification Agent"],sources:["SCHOOL_DB"],mode,workflow:"Coordinator → Student Data Agent → Database Verification Agent"});
+  return json({answer:exactAnswer,agent:agent.name,agents:[agent.name,"Database Verification Agent"],sources:["SCHOOL_DB · "+studentSummary.source],mode,workflow:"Coordinator → Student Data Agent → Database Verification Agent"});
+ }
  try{if(!(await enforceRateLimit(request,env,mode)))return json({error:"बहुत अधिक प्रश्न भेजे गए हैं। कृपया 10 मिनट बाद प्रयास करें।"},429); }catch{return json({error:"AI सेवा का सुरक्षा नियंत्रण अभी उपलब्ध नहीं है। कृपया बाद में प्रयास करें।"},503);}
  if(!env.AI||typeof env.AI.run!=="function")return json({error:"AI सुविधा अभी सक्रिय नहीं है। Cloudflare Pages में Workers AI binding जोड़ना बाकी है।",setupRequired:true},503);
  const context=docs.length?docs.map(d=>"["+d.title+"]\n"+d.text).join("\n\n"):"इस प्रश्न के लिए प्रमाणित विद्यालय संदर्भ नहीं मिला।";
