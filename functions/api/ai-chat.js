@@ -52,20 +52,21 @@ async function readStudentSummary(db){
  return {total,rows,source};
 }
 function formatStudentSummary(summary,question=""){
- if(!summary)return "विद्यार्थी डेटाबेस पढ़ा नहीं जा सका। School Office में रिकॉर्ड जाँचें।";
- if(summary.error)return summary.error;
- if(!summary.total)return "डेटाबेस में अभी कोई विद्यार्थी रिकॉर्ड नहीं मिला। School Office में सूची की पुष्टि करें।";
+ const en=responseLanguage(question)==="en";
+ if(!summary)return en?"The student database could not be read. Please check the School Office.":"विद्यार्थी डेटाबेस पढ़ा नहीं जा सका। School Office में रिकॉर्ड जाँचें।";
+ if(summary.error)return en?"The class-wise count does not match the total. Please verify the records in the School Office.":summary.error;
+ if(!summary.total)return en?"No student records were found in the database. Please verify the student list in the School Office.":"डेटाबेस में अभी कोई विद्यार्थी रिकॉर्ड नहीं मिला। School Office में सूची की पुष्टि करें।";
  const intent=studentCountIntent(question);
  if(intent!=="all"&&summary.rows.length){
   const counts=summary.rows.map(r=>Number(r.student_count||0));
   const target=intent==="minimum"?Math.min(...counts):Math.max(...counts);
   const matched=summary.rows.filter(r=>Number(r.student_count||0)===target);
-  const names=matched.map(r=>"कक्षा "+r.class_name).join(" और ");
-  const label=intent==="minimum"?"सबसे कम":"सबसे अधिक";
-  return "डेटाबेस के अनुसार "+label+" विद्यार्थी "+names+" में हैं।\nविद्यार्थियों की संख्या: "+target+"।\nकुल विद्यार्थी: "+summary.total+"।\n"+(matched.length>1?"नोट: इस संख्या पर एक से अधिक कक्षाएँ बराबर हैं।\n":"")+"स्रोत: "+summary.source+"।";
+  const names=matched.map(r=>(en?"Class ":"कक्षा ")+r.class_name).join(en?" and ":" और ");
+  const label=intent==="minimum"?(en?"the fewest":"सबसे कम"):(en?"the most":"सबसे अधिक");
+  return en?label+" students are in "+names+".\nNumber of students: "+target+".\nTotal students: "+summary.total+".\n"+(matched.length>1?"Note: More than one class has the same count.\n":"")+"Source: "+summary.source+".":"डेटाबेस के अनुसार "+label+" विद्यार्थी "+names+" में हैं।\nविद्यार्थियों की संख्या: "+target+"।\nकुल विद्यार्थी: "+summary.total+"।\n"+(matched.length>1?"नोट: इस संख्या पर एक से अधिक कक्षाएँ बराबर हैं।\n":"")+"स्रोत: "+summary.source+"।";
  }
- const lines=summary.rows.map(r=>"• कक्षा "+r.class_name+": "+Number(r.student_count)+" विद्यार्थी");
- return "डेटाबेस में उपलब्ध कुल विद्यार्थी: "+summary.total+"\n\nकक्षा-वार संख्या:\n"+lines.join("\n")+"\n\nस्रोत: "+summary.source+"। यह संख्या वर्तमान सेव रिकॉर्ड पर आधारित है।";
+ const lines=summary.rows.map(r=>(en?"• Class ":"• कक्षा ")+r.class_name+": "+Number(r.student_count)+(en?" students":" विद्यार्थी"));
+ return en?"Total students in the database: "+summary.total+"\n\nClass-wise count:\n"+lines.join("\n")+"\n\nSource: "+summary.source+". This count is based on currently saved records.":"डेटाबेस में उपलब्ध कुल विद्यार्थी: "+summary.total+"\n\nकक्षा-वार संख्या:\n"+lines.join("\n")+"\n\nस्रोत: "+summary.source+"। यह संख्या वर्तमान सेव रिकॉर्ड पर आधारित है।";
 }
 
 function normalizeMarkText(v){return String(v||"").normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"").trim();}
