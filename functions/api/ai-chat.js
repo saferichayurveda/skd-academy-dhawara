@@ -63,8 +63,9 @@ function formatStudentSummary(summary,question=""){
 function normalizeMarkText(v){return String(v||"").normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"").trim();}
 function marksIntent(question){return /(मार्क.?लिस्ट|marks?\s*list|mark.?sheet|अंक.?सूची|द्वितीय.?टर्म|द्वितीय.?सत्र|दूसरे.?टर्म|दूसरे.?सत्र|second.?term|2nd.?term|प्रथम.?टर्म|first.?term|1st.?term|annual.?marks|वार्षिक.?अंक|परीक्षा.?अंक|marks? of)/i.test(String(question||""));}
 async function readAdminMarks(db,question){
+ await db.prepare("CREATE TABLE IF NOT EXISTS progress_cards (admission_no TEXT NOT NULL,school_key TEXT NOT NULL,session TEXT NOT NULL,payload_json TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(admission_no,school_key,session))").run();
  const q=String(question||"");
- const term=/द्वितीय|दूसरे.?टर्म|second.?term|2nd.?term/i.test(q)?"second":/प्रथम|पहले.?टर्म|first.?term|1st.?term/i.test(q)?"first":/वार्षिक|annual/i.test(q)?"annual":"";
+ const term=/द्वितीय|दूसरे.?टर्म|दूसरे.?सत्र|second.?term|2nd.?term/i.test(q)?"second":/प्रथम|पहले.?टर्म|पहले.?सत्र|first.?term|1st.?term/i.test(q)?"first":/वार्षिक|annual/i.test(q)?"annual":"";
  if(!term)return {error:"कृपया परीक्षा अवधि स्पष्ट करें: प्रथम टर्म, द्वितीय टर्म या वार्षिक।"};
  const sessionMatch=q.match(/(?:सत्र|session)\s*(20\d{2}\s*[-–]\s*\d{2,4})/i);
  const sess=sessionMatch?sessionMatch[1].replace(/\s/g,"").replace("–","-"):"2026-27";
