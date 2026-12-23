@@ -7,7 +7,7 @@ function retrieve(question){const q=tokens(question);return SCHOOL_KNOWLEDGE.map
 
 function responseLanguage(question){
  const s=String(question||"");
- if(/[\\u0900-\\u097F]/.test(s))return "hi";
+ if(/[\u0900-\u097F]/.test(s))return "hi";
  const words=(s.toLowerCase().match(/[a-z]+/g)||[]);
  const english=new Set(["the","what","how","when","where","why","which","please","tell","show","give","explain","make","create","class","student","students","marks","mark","list","report","card","progress","first","second","term","annual","total","count","fee","fees","admission","documents","school","answer","english"]);
  return words.filter(w=>english.has(w)).length>=2?"en":"hi";
@@ -76,9 +76,9 @@ async function readAdminMarks(db,question){
  const q=String(question||""),en=responseLanguage(question)==="en";
  const term=/द्वितीय|दूसरे.?टर्म|दूसरे.?सत्र|second.?term|2nd.?term/i.test(q)?"second":/प्रथम|पहले.?टर्म|पहले.?सत्र|first.?term|1st.?term/i.test(q)?"first":/वार्षिक|annual/i.test(q)?"annual":"";
  if(!term)return {error:en?"Please specify First Term, Second Term, or Annual.":"कृपया परीक्षा अवधि स्पष्ट करें: प्रथम टर्म, द्वितीय टर्म या वार्षिक।"};
- const sessionMatch=q.match(/(?:सत्र|session)\\s*(20\\d{2}\\s*[-–]\\s*\\d{2,4})/i);
- const sess=sessionMatch?sessionMatch[1].replace(/\\s/g,"").replace("–","-"):"2026-27";
- const classMatch=q.match(/(?:कक्षा|class)\\s*(nursery|lkg|ukg|[1-9]|10)/i),wantedClass=classMatch?String(classMatch[1]).toLowerCase():"";
+ const sessionMatch=q.match(/(?:सत्र|session)\s*(20\d{2}\s*[-–]\s*\d{2,4})/i);
+ const sess=sessionMatch?sessionMatch[1].replace(/\s/g,"").replace("–","-"):"2026-27";
+ const classMatch=q.match(/(?:कक्षा|class)\s*(nursery|lkg|ukg|[1-9]|10)/i),wantedClass=classMatch?String(classMatch[1]).toLowerCase():"";
  const all=await db.prepare("SELECT admission_no AS admissionNo,school_key AS schoolKey,payload_json AS payloadJson FROM progress_cards WHERE session=? ORDER BY school_key,admission_no").bind(sess).all();
  const rows=(all.results||[]).map(r=>{let p={};try{p=JSON.parse(r.payloadJson||"{}")}catch{}return {admissionNo:r.admissionNo,schoolKey:r.schoolKey,payload:p}}).filter(r=>{const cls=String(r.payload.className||"").trim().toLowerCase();return (!wantedClass||cls===wantedClass)&&normalizeMarkText(r.payload.studentName)&&Array.isArray(r.payload.marks?.[term]);});
  const allNames=rows.filter(r=>normalizeMarkText(q).includes(normalizeMarkText(r.payload.studentName)));let selected=allNames;
@@ -88,10 +88,10 @@ async function readAdminMarks(db,question){
  if(!selected.length)return {error:en?"No saved marks were found for the selected class, session, or term. Please check Progress Cards.":"चुने गए सत्र/कक्षा/परीक्षा अवधि के अंक Progress Card डेटाबेस में नहीं मिले। पहले Progress Cards में अंक सेव होने की पुष्टि करें।"};
  const output=[];
  for(const r of selected.slice(0,60)){const p=r.payload,marks=p.marks[term]||[];const valid=marks.filter(m=>String(m.subject||"").trim()&&!["ART","PT"].includes(String(m.subject||"").trim().toUpperCase().replace(/[^A-Z]/g,""))&&String(m.max??"").trim()!==""&&String(m.score??"").trim()!==""&&Number.isFinite(Number(m.max))&&Number.isFinite(Number(m.score)));const max=valid.reduce((n,m)=>n+Number(m.max),0),score=valid.reduce((n,m)=>n+Number(m.score),0);const subjects=valid.map(m=>String(m.subject).trim()+": "+m.score+"/"+m.max);const pct=max?((score/max)*100).toFixed(1)+"%":(en?"Incomplete marks":"पूर्णांक/प्राप्तांक अधूरे");
- output.push(en?"• "+p.studentName+" | Class "+p.className+" | Admission No. "+String(r.admissionNo).replace(/^PROFILE:/,"")+"\\n  "+(subjects.length?subjects.join(" · "):"No subject-wise marks are available.")+"\\n  Total: "+score+"/"+max+" | Percentage: "+pct:"• "+p.studentName+" | कक्षा "+p.className+" | प्रवेश संख्या "+String(r.admissionNo).replace(/^PROFILE:/,"")+"\\n  "+(subjects.length?subjects.join(" · "):"इस टर्म के विषयवार अंक उपलब्ध नहीं हैं.")+"\\n  कुल: "+score+"/"+max+" | प्रतिशत: "+pct);}
+ output.push(en?"• "+p.studentName+" | Class "+p.className+" | Admission No. "+String(r.admissionNo).replace(/^PROFILE:/,"")+"\n  "+(subjects.length?subjects.join(" · "):"No subject-wise marks are available.")+"\n  Total: "+score+"/"+max+" | Percentage: "+pct:"• "+p.studentName+" | कक्षा "+p.className+" | प्रवेश संख्या "+String(r.admissionNo).replace(/^PROFILE:/,"")+"\n  "+(subjects.length?subjects.join(" · "):"इस टर्म के विषयवार अंक उपलब्ध नहीं हैं.")+"\n  कुल: "+score+"/"+max+" | प्रतिशत: "+pct);}
  const title=en?"Marks list for "+(wantedClass?"Class "+wantedClass:"the selected student")+" — "+({first:"First Term",second:"Second Term",annual:"Annual"}[term])+" (Session "+sess+")":"डेटाबेस से प्राप्त "+(wantedClass?"कक्षा "+wantedClass:"विद्यार्थी")+" की "+({first:"प्रथम टर्म",second:"द्वितीय टर्म",annual:"वार्षिक"}[term])+" मार्क लिस्ट (सत्र "+sess+")";
  const footer=en?"Source: School Office Progress Card database. Read-only report; no marks were changed.":"स्रोत: School Office Progress Card डेटाबेस। यह केवल पढ़ने की रिपोर्ट है; कोई अंक बदला नहीं गया।";
- return {answer:title+"\\n\\n"+output.join("\\n\\n")+(selected.length>60?(en?"\\n\\nShowing the first 60 records.":"\\n\\nपहले 60 रिकॉर्ड दिखाए गए हैं।"):"")+"\\n\\n"+footer,count:selected.length,term,session:sess};
+ return {answer:title+"\n\n"+output.join("\n\n")+(selected.length>60?(en?"\n\nShowing the first 60 records.":"\n\nपहले 60 रिकॉर्ड दिखाए गए हैं।"):"")+"\n\n"+footer,count:selected.length,term,session:sess};
 }
 async function enforceRateLimit(request,env,mode){
  if(!env.SCHOOL_DB)throw new Error("SCHOOL_DB binding missing");
