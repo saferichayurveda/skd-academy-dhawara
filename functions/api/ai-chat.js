@@ -10,7 +10,7 @@ function responseLanguage(question){
  if(/[\u0900-\u097F]/.test(s))return "hi";
  const words=(s.toLowerCase().match(/[a-z]+/g)||[]);
  const english=new Set(["the","what","how","when","where","why","which","please","tell","show","give","explain","make","create","class","student","students","marks","mark","list","report","card","progress","first","second","term","annual","total","count","fee","fees","admission","documents","school","answer","english"]);
- return words.filter(w=>english.has(w)).length>=2?"en":"hi";
+ const strong=new Set(["the","what","how","when","where","why","which","please","tell","show","give","explain","make","create","answer","english","can","could","would","is","are","do","does"]);\n return words.some(w=>strong.has(w))||words.filter(w=>english.has(w)).length>=3?"en":"hi";
 }
 function languageRule(question){return responseLanguage(question)==="en"?"Answer entirely in clear, natural English. Translate headings and explanations into English. Keep student names, official school names, subject names, dates, figures and database values unchanged.":"उत्तर सरल, स्पष्ट हिंदी में दें।";}
 function studentCountIntent(question){
