@@ -5,6 +5,14 @@ const STOP = new Set(["hai","hain","ka","ki","ke","ko","se","me","mein","kya","k
 function tokens(s){return String(s||"").toLowerCase().replace(/[^\p{L}\p{N}₹]+/gu," ").split(/\s+/).filter(x=>x.length>1&&!STOP.has(x));}
 function retrieve(question){const q=tokens(question);return SCHOOL_KNOWLEDGE.map(d=>{const t=tokens(d.title+" "+d.text);const unique=new Set(t);let score=0;for(const w of q)if(unique.has(w))score+=1+(w.length>5?0.35:0);return {...d,score};}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,4);}
 
+function responseLanguage(question){
+ const s=String(question||"");
+ if(/[\\u0900-\\u097F]/.test(s))return "hi";
+ const words=(s.toLowerCase().match(/[a-z]+/g)||[]);
+ const english=new Set(["the","what","how","when","where","why","which","please","tell","show","give","explain","make","create","class","student","students","marks","mark","list","report","card","progress","first","second","term","annual","total","count","fee","fees","admission","documents","school","answer","english"]);
+ return words.filter(w=>english.has(w)).length>=2?"en":"hi";
+}
+function languageRule(question){return responseLanguage(question)==="en"?"Answer entirely in clear, natural English. Translate headings and explanations into English. Keep student names, official school names, subject names, dates, figures and database values unchanged.":"उत्तर सरल, स्पष्ट हिंदी में दें।";}
 function studentCountIntent(question){
  const s=String(question||"").toLowerCase();
  if(/सबसे\s*(ज्यादा|अधिक|कम)|sabse\s*(zyada|jyada|kam)|अधिकतम|न्यूनतम|most\s+(students|pupils)|highest\s+(student\s+)?count|largest\s+(class|number)|fewest|least\s+(students|pupils)|lowest\s+(student\s+)?count/i.test(s)){
