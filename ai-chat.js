@@ -38,14 +38,14 @@
   const panel=document.createElement("section");
   panel.id="skd-ai-panel";panel.setAttribute("aria-label","School AI Assistant");
   panel.innerHTML=`
-    <header id="skd-ai-head"><div><b>S. K. D. Academy AI</b><small>प्रवेश · फीस · विद्यालय जानकारी</small></div><button id="skd-ai-close" type="button" aria-label="बंद करें">×</button></header>
+    <header id="skd-ai-head"><div><b>S. K. D. Academy AI</b><small>24×7 पढ़ाई में सहायता · प्रवेश · फीस</small></div><button id="skd-ai-close" type="button" aria-label="बंद करें">×</button></header>
     <div id="skd-ai-messages" aria-live="polite">
-      <div class="msg bot">नमस्ते! विद्यालय में प्रवेश, फीस, परिवहन और Parent Portal के बारे में पूछें। आप नीचे दिए सामान्य प्रश्न चुन सकते हैं या माइक दबाकर बोल सकते हैं।</div>
+      <div class="msg bot">नमस्ते विद्यार्थी! मैं आपका 24×7 AI Study Tutor हूँ। गणित, विज्ञान, अंग्रेज़ी, हिंदी और अन्य विषयों के प्रश्न पूछें। अपना कक्षा और विषय बताएं; मैं आसान भाषा में चरण-दर-चरण समझाऊँगा।</div>
       <div id="skd-ai-faq"><strong>अक्सर पूछे जाने वाले प्रश्न (FAQ)</strong><div class="faq-list"></div></div>
     </div>
     <div id="skd-ai-voice-status" aria-live="polite">माइक दबाकर हिंदी में अपना प्रश्न बोलें।</div>
     <div id="skd-ai-disclaimer">AI उत्तरों की पुष्टि आवश्यक होने पर विद्यालय कार्यालय से करें।</div>
-    <form id="skd-ai-form"><input id="skd-ai-input" maxlength="1200" placeholder="अपना प्रश्न लिखें…" autocomplete="off" required><button id="skd-ai-mic" type="button" aria-label="बोलकर प्रश्न पूछें" title="बोलकर प्रश्न पूछें">🎙️</button><button id="skd-ai-send" type="submit">भेजें</button></form>`;
+    <form id="skd-ai-form"><input id="skd-ai-input" maxlength="1200" placeholder="अपना पढ़ाई का प्रश्न लिखें…" autocomplete="off" required><button id="skd-ai-mic" type="button" aria-label="बोलकर प्रश्न पूछें" title="बोलकर प्रश्न पूछें">🎙️</button><button id="skd-ai-send" type="submit">भेजें</button></form>`;
   document.body.append(launcher,panel);
 
   const messages=panel.querySelector("#skd-ai-messages");
@@ -56,6 +56,10 @@
   const voiceStatus=panel.querySelector("#skd-ai-voice-status");
   const faqList=panel.querySelector(".faq-list");
   const faqs=[
+    "कक्षा 5 गणित: भिन्न क्या होते हैं? उदाहरण सहित समझाइए।",
+    "कक्षा 8 विज्ञान: प्रकाश संश्लेषण क्या है?",
+    "कक्षा 9 अंग्रेज़ी: Tenses आसान तरीके से समझाइए।",
+    "कक्षा 7 गणित का यह सवाल चरण-दर-चरण हल करें: 3/4 + 2/5",
     "विद्यालय में प्रवेश कैसे लें?",
     "प्रवेश के समय कौन-कौन से दस्तावेज चाहिए?",
     "सत्र 2027–28 की फीस कितनी है?",
