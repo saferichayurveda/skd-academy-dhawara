@@ -61,7 +61,7 @@ function formatStudentSummary(summary,question=""){
 }
 
 function normalizeMarkText(v){return String(v||"").normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"").trim();}
-function marksIntent(question){return /(मार्क.?लिस्ट|marks?\s*list|mark.?sheet|अंक.?सूची|द्वितीय.?टर्म|दूसरे.?टर्म|second.?term|2nd.?term|प्रथम.?टर्म|first.?term|1st.?term|annual.?marks|वार्षिक.?अंक|परीक्षा.?अंक|marks? of)/i.test(String(question||""));}
+function marksIntent(question){return /(मार्क.?लिस्ट|marks?\s*list|mark.?sheet|अंक.?सूची|द्वितीय.?टर्म|द्वितीय.?सत्र|दूसरे.?टर्म|दूसरे.?सत्र|second.?term|2nd.?term|प्रथम.?टर्म|first.?term|1st.?term|annual.?marks|वार्षिक.?अंक|परीक्षा.?अंक|marks? of)/i.test(String(question||""));}
 async function readAdminMarks(db,question){
  const q=String(question||"");
  const term=/द्वितीय|दूसरे.?टर्म|second.?term|2nd.?term/i.test(q)?"second":/प्रथम|पहले.?टर्म|first.?term|1st.?term/i.test(q)?"first":/वार्षिक|annual/i.test(q)?"annual":"";
