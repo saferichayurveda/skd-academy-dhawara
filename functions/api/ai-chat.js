@@ -60,15 +60,15 @@ function formatStudentSummary(summary,question=""){
  return "डेटाबेस में उपलब्ध कुल विद्यार्थी: "+summary.total+"\n\nकक्षा-वार संख्या:\n"+lines.join("\n")+"\n\nस्रोत: "+summary.source+"। यह संख्या वर्तमान सेव रिकॉर्ड पर आधारित है।";
 }
 
-function normalizeMarkText(v){return String(v||"").normalize("NFKD").toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu,"").trim();}
-function marksIntent(question){return /(मार्क.?लिस्ट|marks?\\s*list|mark.?sheet|अंक.?सूची|द्वितीय.?टर्म|दूसरे.?टर्म|second.?term|2nd.?term|प्रथम.?टर्म|first.?term|1st.?term|annual.?marks|वार्षिक.?अंक|परीक्षा.?अंक|marks? of)/i.test(String(question||""));}
+function normalizeMarkText(v){return String(v||"").normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"").trim();}
+function marksIntent(question){return /(मार्क.?लिस्ट|marks?\s*list|mark.?sheet|अंक.?सूची|द्वितीय.?टर्म|दूसरे.?टर्म|second.?term|2nd.?term|प्रथम.?टर्म|first.?term|1st.?term|annual.?marks|वार्षिक.?अंक|परीक्षा.?अंक|marks? of)/i.test(String(question||""));}
 async function readAdminMarks(db,question){
  const q=String(question||"");
  const term=/द्वितीय|दूसरे.?टर्म|second.?term|2nd.?term/i.test(q)?"second":/प्रथम|पहले.?टर्म|first.?term|1st.?term/i.test(q)?"first":/वार्षिक|annual/i.test(q)?"annual":"";
  if(!term)return {error:"कृपया परीक्षा अवधि स्पष्ट करें: प्रथम टर्म, द्वितीय टर्म या वार्षिक।"};
- const sessionMatch=q.match(/(?:सत्र|session)\\s*(20\\d{2}\\s*[-–]\\s*\\d{2,4})/i);
- const sess=sessionMatch?sessionMatch[1].replace(/\\s/g,"").replace("–","-"):"2026-27";
- const classMatch=q.match(/(?:कक्षा|class)\\s*(nursery|lkg|ukg|[1-9]|10)\\b?/i);
+ const sessionMatch=q.match(/(?:सत्र|session)\s*(20\d{2}\s*[-–]\s*\d{2,4})/i);
+ const sess=sessionMatch?sessionMatch[1].replace(/\s/g,"").replace("–","-"):"2026-27";
+ const classMatch=q.match(/(?:कक्षा|class)\s*(nursery|lkg|ukg|[1-9]|10)/i);
  const wantedClass=classMatch?String(classMatch[1]).toLowerCase():"";
  const all=await db.prepare("SELECT admission_no AS admissionNo,school_key AS schoolKey,payload_json AS payloadJson FROM progress_cards WHERE session=? ORDER BY school_key,admission_no").bind(sess).all();
  const rows=(all.results||[]).map(r=>{let p={};try{p=JSON.parse(r.payloadJson||"{}")}catch{}return {admissionNo:r.admissionNo,schoolKey:r.schoolKey,payload:p}}).filter(r=>{
@@ -90,9 +90,9 @@ async function readAdminMarks(db,question){
   const max=valid.reduce((n,m)=>n+Number(m.max),0),score=valid.reduce((n,m)=>n+Number(m.score),0);
   const subjects=valid.map(m=>String(m.subject).trim()+": "+m.score+"/"+m.max);
   const pct=max?((score/max)*100).toFixed(1)+"%":"पूर्णांक/प्राप्तांक अधूरे";
-  output.push("• "+p.studentName+" | कक्षा "+p.className+" | प्रवेश संख्या "+(String(r.admissionNo).replace(/^PROFILE:/,"")||"—")+"\\n  "+(subjects.length?subjects.join(" · "):"इस टर्म के विषयवार अंक उपलब्ध नहीं हैं.")+"\\n  कुल: "+score+"/"+max+" | प्रतिशत: "+pct);
+  output.push("• "+p.studentName+" | कक्षा "+p.className+" | प्रवेश संख्या "+(String(r.admissionNo).replace(/^PROFILE:/,"")||"—")+"\n  "+(subjects.length?subjects.join(" · "):"इस टर्म के विषयवार अंक उपलब्ध नहीं हैं.")+"\n  कुल: "+score+"/"+max+" | प्रतिशत: "+pct);
  }
- return {answer:"डेटाबेस से प्राप्त "+(wantedClass?"कक्षा "+wantedClass:"विद्यार्थी")+" की "+({first:"प्रथम टर्म",second:"द्वितीय टर्म",annual:"वार्षिक"}[term])+" मार्क लिस्ट (सत्र "+sess+"):\\n\\n"+output.join("\\n\\n")+(selected.length>60?"\\n\\nपहले 60 रिकॉर्ड दिखाए गए हैं; पूरी सूची Progress Cards पेज पर देखें।":"")+"\\n\\nस्रोत: School Office Progress Card डेटाबेस। यह केवल पढ़ने की रिपोर्ट है; कोई अंक बदला नहीं गया।",count:selected.length,term,session:sess};
+ return {answer:"डेटाबेस से प्राप्त "+(wantedClass?"कक्षा "+wantedClass:"विद्यार्थी")+" की "+({first:"प्रथम टर्म",second:"द्वितीय टर्म",annual:"वार्षिक"}[term])+" मार्क लिस्ट (सत्र "+sess+"):\n\n"+output.join("\n\n")+(selected.length>60?"\n\nपहले 60 रिकॉर्ड दिखाए गए हैं; पूरी सूची Progress Cards पेज पर देखें।":"")+"\n\nस्रोत: School Office Progress Card डेटाबेस। यह केवल पढ़ने की रिपोर्ट है; कोई अंक बदला नहीं गया।",count:selected.length,term,session:sess};
 }
 async function enforceRateLimit(request,env,mode){
  if(!env.SCHOOL_DB)throw new Error("SCHOOL_DB binding missing");
